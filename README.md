@@ -1,10 +1,10 @@
 # Composer Identification (MAESTRO)
 
-Classifies 10-second piano-audio segments among four composers — **Bach,
-Beethoven, Mozart, Chopin** — from the MAESTRO v3.0.0 dataset, using both
+Classifies 10-second piano-audio segments among four composers (**Bach,
+Beethoven, Mozart, Chopin**) from the MAESTRO v3.0.0 dataset, using both
 classical ML on hand-crafted audio features and a CNN on log-mel spectrograms.
 
-**Project website:** `https://USERNAME.github.io/composer-id/` (see `docs/`).
+**Project website:** `https://jkim8027.github.io/composer-id/` (see `docs/`).
 
 ## Results (held-out MAESTRO test split)
 
@@ -20,7 +20,7 @@ classical ML on hand-crafted audio features and a CNN on log-mel spectrograms.
 
 Four-class chance is 0.25. *Per-recording* = majority vote over a piece's
 segments (the realistic task). The CNN narrowly leads per-segment but does not
-beat the classical models per-recording — with only ~31 training recordings per
+beat the classical models per-recording. With only ~31 training recordings per
 composer it tends to memorize individual recordings, so the practical bottleneck
 is the number of distinct recordings, not model capacity. Chopin is the hardest
 class (confused with Beethoven); Bach and Mozart are easiest.
@@ -34,7 +34,7 @@ class (confused with Beethoven); Bach and Mozart are easiest.
 | 3 | `step3_features.py` | Per segment (mean/std/skew over time): MFCC + Δ + ΔΔ, chroma_cqt, tonnetz, spectral contrast/centroid/bandwidth/rolloff/flatness, ZCR; plus mel(dB) mean+std and tempo + onset-rate scalars → a flat **465-d** vector. Parallel across recordings, cached; writes `features/X.npy`, `y.npy`, `groups.npy`, `splits.npy`. |
 | 4 | `step4_classify.py` | Train SVM, Random Forest, KNN, Logistic Regression, Gradient Boosting + a hard-voting (majority) ensemble. SVM/RF/LogReg use `class_weight="balanced"`; SVM (C, gamma) and RF (n_estimators, max_depth, max_features) are tuned by macro-F1 on the official `validation` split, then refit on train+val and evaluated on `test`. Prints per-class P/R/F1 plus both **per-segment** and **per-recording** (majority-vote) accuracy. Saves `models/ensemble.joblib`. |
 | 5 | `predict.py` | `python predict.py file.wav` → composer per 10s segment with timestamp + vote-share confidence. |
-| 5b | `step5_cnn.py` | (optional, PyTorch) CNN on log-mel spectrograms of each 10s window — caches spectrograms, trains with SpecAugment + class balancing on the official split, reports per-segment/per-recording/per-class. `python step5_cnn.py` to train, `python step5_cnn.py predict file.wav` to infer. |
+| 5b | `step5_cnn.py` | (optional, PyTorch) CNN on log-mel spectrograms of each 10s window. Caches spectrograms, trains with SpecAugment + class balancing on the official split, reports per-segment/per-recording/per-class. `python step5_cnn.py` to train, `python step5_cnn.py predict file.wav` to infer. |
 
 ## Run
 
@@ -53,7 +53,7 @@ feature dims, selection policy).
 ## Notes / deviations from the brief
 
 - **Audio source.** The brief's base URL hosts the MAESTRO *metadata* but not
-  individual recordings — in v3.0.0 the per-file WAVs only live inside
+  the individual recordings. In v3.0.0 the per-file WAVs only live inside
   `maestro-v3.0.0.zip` (108 GB). Rather than download the whole archive, Step 1
   uses HTTP **range requests** (`remotezip`) to extract only the 158 needed
   members. Same dataset, same `audio_filename` paths, ~16 GB instead of 108 GB.
@@ -98,17 +98,17 @@ ffmpeg -ss 60 -t 30 -i <test.wav> -ac 1 -ar 22050 -b:a 128k docs/audio/<name>.mp
 
 ## Acknowledgments & citations
 
-- **Dataset — MAESTRO v3.0.0.** Curtis Hawthorne, Andriy Stasyuk, Adam Roberts,
+- **Dataset, MAESTRO v3.0.0.** Curtis Hawthorne, Andriy Stasyuk, Adam Roberts,
   Ian Simon, Cheng-Zhi Anna Huang, Sander Dieleman, Erich Elsen, Jesse Engel,
   Douglas Eck. *Enabling Factorized Piano Music Modeling and Generation with the
   MAESTRO Dataset.* ICLR 2019. Licensed CC BY-NC-SA 4.0.
   <https://magenta.tensorflow.org/datasets/maestro>
-- **librosa** — McFee et al., audio feature extraction. <https://librosa.org>
-- **scikit-learn** — Pedregosa et al., JMLR 2011. <https://scikit-learn.org>
-- **PyTorch** — Paszke et al., NeurIPS 2019. <https://pytorch.org>
-- **SpecAugment** — Park et al., *SpecAugment: A Simple Data Augmentation Method
+- **librosa**: McFee et al., audio feature extraction. <https://librosa.org>
+- **scikit-learn**: Pedregosa et al., JMLR 2011. <https://scikit-learn.org>
+- **PyTorch**: Paszke et al., NeurIPS 2019. <https://pytorch.org>
+- **SpecAugment**: Park et al., *SpecAugment: A Simple Data Augmentation Method
   for Automatic Speech Recognition*, Interspeech 2019 (used to regularize the CNN).
-- **remotezip** — range-request extraction of single zip members.
+- **remotezip**: range-request extraction of single zip members.
   <https://pypi.org/project/remotezip/>
 
 This project was written from scratch for the course; the building blocks above
@@ -117,4 +117,4 @@ are standard open-source libraries / published methods, cited accordingly.
 ## License
 
 Code: MIT (see `LICENSE`). The MAESTRO dataset is **not** covered by this
-license — it remains CC BY-NC-SA 4.0 from Google/Magenta.
+license; it remains CC BY-NC-SA 4.0 from Google/Magenta.
