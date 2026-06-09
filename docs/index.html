@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composer ID — Identifying Classical Composers from Piano Audio</title>
+<style>
+  :root{--bg:#0f1320;--card:#171c2e;--ink:#e8ecf5;--mut:#a3acc2;--acc:#7aa2ff;--acc2:#ffb37a;--ok:#46c98b;--no:#ff6b6b;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.6}
+  header{padding:64px 20px 40px;text-align:center;
+         background:radial-gradient(1200px 400px at 50% -10%,#243056,transparent)}
+  h1{font-size:2.5rem;margin:.2em 0;letter-spacing:-.5px}
+  .sub{color:var(--mut);font-size:1.15rem;margin:0 auto;max-width:720px}
+  .authors{margin-top:18px;font-size:1.1rem}
+  .authors b{color:var(--acc)}
+  .meta{color:var(--mut);margin-top:8px}
+  .email a{color:var(--acc2);text-decoration:none}
+  .ph{color:#ffd166;font-style:italic}      /* placeholder highlight */
+  main{max-width:980px;margin:0 auto;padding:20px}
+  section{background:var(--card);border:1px solid #232a42;border-radius:14px;
+          padding:26px 28px;margin:22px 0}
+  h2{margin-top:0;font-size:1.5rem;border-left:4px solid var(--acc);padding-left:12px}
+  figure{margin:18px 0;text-align:center}
+  figure img{max-width:100%;border-radius:10px;border:1px solid #2a3252;background:#fff}
+  figcaption{color:var(--mut);font-size:.92rem;margin-top:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+  .clip{background:#10152480;border:1px solid #2a3252;border-radius:12px;padding:14px}
+  .clip h4{margin:0 0 6px}
+  .clip audio{width:100%}
+  .verdict{font-size:.92rem;margin-top:8px;color:var(--mut)}
+  .ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-size:.95rem}
+  th,td{padding:8px 10px;border-bottom:1px solid #2a3252;text-align:center}
+  th{color:var(--acc);font-weight:600}
+  td.l,th.l{text-align:left}
+  code{background:#0c1020;padding:2px 6px;border-radius:5px;color:#cbd5ff}
+  a.btn{display:inline-block;margin-top:8px;background:var(--acc);color:#0b1020;
+        padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+  footer{color:var(--mut);text-align:center;padding:30px 20px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Composer&nbsp;ID</h1>
+  <p class="sub">Identifying classical composers — Bach, Beethoven, Mozart, Chopin —
+     from raw piano-performance audio.</p>
+  <p class="authors">By <b><span class="ph">[Your Name(s) here]</span></b></p>
+  <p class="email">Contact: <a href="mailto:jameskim6431@gmail.com">jameskim6431@gmail.com</a></p>
+  <p class="meta"><span class="ph">[Course name]</span> &middot;
+     <span class="ph">[University]</span> &middot;
+     Prof. <span class="ph">[Professor]</span></p>
+  <a class="btn" href="https://github.com/USERNAME/composer-id">View code on GitHub</a>
+</header>
+
+<main>
+  <section id="about">
+    <h2>About this project</h2>
+    <p><b>Can a machine tell who wrote a piece of music just by listening?</b> Human
+    listeners often can — Bach's interlocking counterpoint sounds nothing like
+    Chopin's rubato-laden romanticism — but the cue is <em>style</em>, not the notes
+    themselves, which makes it a hard pattern-recognition problem. Automatic composer
+    identification matters for music search and recommendation, for organizing large
+    unlabeled audio archives, and as a testbed for whether models can capture musical
+    "style" rather than memorize specific pieces. We tackle a focused version:
+    given a short clip of solo-piano audio, name the composer among four canonical
+    figures.</p>
+
+    <p>At a high level, we cut each recording into fixed <b>10-second windows</b> and
+    classify every window, then optionally vote across a whole piece. We compare two
+    families of models. The first is <b>classical machine learning</b> on
+    hand-engineered audio features (MFCCs and their deltas, chroma, tonnetz, spectral
+    shape, tempo/onset) — SVM, Random Forest, KNN, Logistic Regression, Gradient
+    Boosting, and a majority-vote ensemble. The second is a <b>convolutional neural
+    network</b> that reads the raw log-mel spectrogram of each window and learns its
+    own features. This lets us ask: does end-to-end deep learning beat careful feature
+    engineering in a small-data regime?</p>
+
+    <p>We build and test on the <b>MAESTRO v3.0.0</b> dataset of competition piano
+    performances. We use 158 recordings across the four composers and respect MAESTRO's
+    <b>official train / validation / test split</b>, assigning whole recordings to a
+    split so that no performance leaks between training and testing — a common pitfall
+    that inflates results. We report two metrics: <b>per-segment accuracy</b> (each 10s
+    window judged independently) and <b>per-recording accuracy</b> (majority vote over
+    a piece, which is the realistic "name this piece's composer" task), plus per-class
+    precision/recall/F1 and macro-F1 to keep an eye on class balance.</p>
+
+    <p><b>Results.</b> All models comfortably beat the 25% four-class chance baseline.
+    The best <b>per-recording accuracy reaches ~0.80</b> (Logistic Regression) and the
+    ensemble ~0.76; per-segment tops out near <b>0.61</b> (the CNN, narrowly above the
+    classical 0.60). A clear, honest finding emerged: the CNN does <em>not</em>
+    dominate, because with only ~31 training recordings per composer it tends to
+    memorize individual recordings — aggressive augmentation and regularization were
+    needed just to match the classical models. The hardest case is Chopin, whose
+    romantic harmony overlaps with Beethoven; Bach and Mozart are easiest. The takeaway
+    is that, in this data regime, the bottleneck is the <em>number of distinct
+    recordings</em>, not model capacity.</p>
+  </section>
+
+  <section id="results">
+    <h2>How well does it work?</h2>
+    <figure>
+      <img src="figures/model_comparison.png" alt="Accuracy by model">
+      <figcaption><b>Figure 1.</b> Test accuracy for every model, as per-segment
+      (blue) and per-recording majority vote (orange). The dashed line is the 25%
+      four-class chance level. Voting over a whole piece (orange) lifts accuracy well
+      above the single-segment scores, reaching ~0.80 for Logistic Regression.</figcaption>
+    </figure>
+    <figure>
+      <img src="figures/confusion.png" alt="Confusion matrix">
+      <figcaption><b>Figure 2.</b> Per-segment confusion matrix (rows = true composer,
+      columns = predicted) for the 5-model ensemble on the held-out test set, row-
+      normalized. Bach and Mozart are recognized most reliably; Chopin is most often
+      confused with Beethoven, reflecting their overlapping romantic-era harmony.</figcaption>
+    </figure>
+    <figure>
+      <img src="figures/spectrograms.png" alt="Log-mel spectrograms per composer">
+      <figcaption><b>Figure 3.</b> The CNN's actual input: log-mel spectrograms of one
+      10-second window per composer (frequency on the y-axis, time on the x-axis,
+      loudness as color). The network learns local time–frequency patterns directly
+      from images like these.</figcaption>
+    </figure>
+  </section>
+
+  <section id="audio">
+    <h2>Listen: audio examples</h2>
+    <p>Four 30-second excerpts from <em>held-out test</em> recordings the system never
+    trained on, each with the model's majority prediction. It nails Bach, Beethoven,
+    and Chopin here; it mistakes this Mozart excerpt for Bach — an honest error that
+    matches the confusion matrix (Classical-era textures are easy to mix up).</p>
+    <div class="grid">
+      <div class="clip"><h4>J. S. Bach</h4>
+        <audio controls src="audio/bach.mp3"></audio>
+        <div class="verdict">Predicted: <span class="ok">Bach ✓</span> (2/3 segments)</div></div>
+      <div class="clip"><h4>Beethoven</h4>
+        <audio controls src="audio/beethoven.mp3"></audio>
+        <div class="verdict">Predicted: <span class="ok">Beethoven ✓</span> (2/3 segments)</div></div>
+      <div class="clip"><h4>Chopin</h4>
+        <audio controls src="audio/chopin.mp3"></audio>
+        <div class="verdict">Predicted: <span class="ok">Chopin ✓</span> (3/3 segments)</div></div>
+      <div class="clip"><h4>Mozart</h4>
+        <audio controls src="audio/mozart.mp3"></audio>
+        <div class="verdict">Predicted: <span class="no">Bach ✗</span> (true: Mozart)</div></div>
+    </div>
+  </section>
+
+  <section id="methods">
+    <h2>Method in brief</h2>
+    <table>
+      <tr><th class="l">Stage</th><th class="l">What it does</th></tr>
+      <tr><td class="l">Data</td><td class="l">158 MAESTRO v3.0.0 recordings (40/composer), fetched
+        by HTTP range-requests from the official archive; official train/val/test split.</td></tr>
+      <tr><td class="l">Segment</td><td class="l">Fixed 10s non-overlapping windows (lazy, streamed).</td></tr>
+      <tr><td class="l">Features</td><td class="l">465-d vector: MFCC+Δ+ΔΔ, chroma-CQT, tonnetz,
+        spectral contrast/centroid/bandwidth/rolloff/flatness, ZCR, mel, tempo, onset rate.</td></tr>
+      <tr><td class="l">Classical</td><td class="l">SVM, RF, KNN, LogReg, GradBoost + hard-vote
+        ensemble; class-balanced; SVM/RF tuned on the validation split.</td></tr>
+      <tr><td class="l">Deep</td><td class="l">4-block CNN on 128×216 log-mel spectrograms with
+        SpecAugment + dropout, trained on the Apple-GPU (MPS) backend.</td></tr>
+    </table>
+    <p style="margin-top:14px">Full code, per-class metrics, and a one-file inference
+    script are in the repository.
+    <a href="https://github.com/USERNAME/composer-id">github.com/USERNAME/composer-id</a></p>
+  </section>
+
+  <section id="credits">
+    <h2>Data &amp; tools</h2>
+    <ul>
+      <li><b>MAESTRO v3.0.0</b> dataset — Hawthorne et&nbsp;al., ICLR 2019
+        (CC&nbsp;BY-NC-SA&nbsp;4.0).
+        <a href="https://magenta.tensorflow.org/datasets/maestro">magenta.tensorflow.org/datasets/maestro</a></li>
+      <li><b>librosa</b> (audio features), <b>scikit-learn</b> (classical models),
+        <b>PyTorch</b> (CNN), <b>remotezip</b> (range-request downloads).</li>
+      <li><b>SpecAugment</b> — Park et&nbsp;al., Interspeech 2019 (data augmentation).</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  Course project &middot; <span class="ph">[University]</span> &middot;
+  built with librosa · scikit-learn · PyTorch.
+</footer>
+</body>
+</html>
