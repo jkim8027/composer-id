@@ -12,7 +12,7 @@ COMPOSERS = [
 # --- Data source ------------------------------------------------------------
 # The brief's base URL hosts the metadata but NOT individual recordings: in
 # v3.0.0 the per-file WAVs only exist inside maestro-v3.0.0.zip (108 GB). GCS
-# supports HTTP range requests, so we extract just the 80 needed members from
+# supports HTTP range requests, so we extract just the selected members from
 # the zip's central directory instead of downloading the whole archive.
 BASE_URL = "https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/"
 ZIP_URL = BASE_URL + "maestro-v3.0.0.zip"
@@ -30,7 +30,7 @@ FEATURE_CACHE_DIR = FEATURE_DIR / "cache"   # per-recording feature caches
 MODEL_DIR = ROOT / "models"
 
 METADATA_CSV = DATA_DIR / "maestro-v3.0.0.csv"
-MANIFEST_CSV = DATA_DIR / "manifest.csv"     # the 80 selected recordings
+MANIFEST_CSV = DATA_DIR / "manifest.csv"     # the selected recordings
 
 # Saved feature matrix / labels (Step 3 outputs)
 X_PATH = FEATURE_DIR / "X.npy"

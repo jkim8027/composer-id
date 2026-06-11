@@ -1,12 +1,14 @@
 """Step 3 — feature extraction.
 
-For every 10-second segment we extract:
-  * 13 MFCCs            -> mean + std  (26)
-  * 12 chroma           -> mean + std  (24)
-  * 128-band mel (dB)   -> mean + std  (256)
-  * spectral centroid   -> mean + std  (2)
-  * zero-crossing rate  -> mean + std  (2)
-and concatenate them into a single flat 310-d float32 vector per segment.
+For every 10-second segment we build a single flat 465-d float32 vector:
+  * time-varying blocks, each aggregated over time with mean / std / skew (3x):
+      13 MFCC + 13 Δ + 13 ΔΔ, 12 chroma_cqt, 6 tonnetz, 7 spectral-contrast,
+      spectral centroid / bandwidth / rolloff / flatness, zero-crossing rate
+      -> 69 rows x 3 stats = 207
+  * 128-band mel (dB) -> mean + std                                   = 256
+  * scalars: tempo, onset rate                                        =   2
+                                                                  total = 465
+(FEATURE_DIM below is computed from the layout, so the count stays in sync.)
 
 Audio is processed lazily, one recording at a time (via step2's generator), and
 per-recording feature blocks are cached to features/cache/*.npz so a crash or
@@ -22,7 +24,7 @@ from scipy.stats import skew
 import librosa
 
 import config
-from step2_segment import iter_segments, Segment
+from step2_segment import iter_segments
 
 # --- feature layout ---------------------------------------------------------
 # Time-varying blocks, each aggregated over time with mean / std / skew.
@@ -141,7 +143,6 @@ def main():
     import pandas as pd
     from concurrent.futures import ProcessPoolExecutor
     manifest = pd.read_csv(config.MANIFEST_CSV)
-    n = len(manifest)
 
     # --- parallel extraction across recordings (each file independent+cached) ---
     items = [(i, row.local_path, row.canonical_composer)

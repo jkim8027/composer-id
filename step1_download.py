@@ -1,6 +1,7 @@
 """Step 1 — parse MAESTRO metadata, filter to the 4 target composers, report
-per-composer counts, and download 20 recordings each (train-prioritised) from
-Google Cloud Storage. Resumable: already-downloaded files are skipped.
+per-composer counts, and download up to PER_COMPOSER recordings each
+(train-prioritised) from Google Cloud Storage. Resumable: already-downloaded
+files are skipped.
 """
 import sys
 from pathlib import Path
