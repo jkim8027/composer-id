@@ -42,12 +42,14 @@ META_PATH = FEATURE_DIR / "feature_meta.json"
 ENSEMBLE_PATH = MODEL_DIR / "ensemble.joblib"
 
 # --- Selection policy (Step 1) ----------------------------------------------
-PER_COMPOSER = 40          # recordings to download per composer
+PER_COMPOSER = 100         # recordings to download per composer
                            # (Mozart maxes out at 38 available; that's fine)
 # Train is prioritised, but test/validation recordings are reserved so Step 4
 # can evaluate on the official MAESTRO split and tune on a real validation fold.
-RESERVE_TEST = 6
-RESERVE_VAL = 3
+# Reserves are set high enough to capture the FULL official test/val splits
+# (capped by availability), so evaluation uses every held-out recording.
+RESERVE_TEST = 30
+RESERVE_VAL = 35
 
 # --- Audio / segmentation (Step 2) ------------------------------------------
 SR = 22050                 # resample everything to this rate

@@ -1,6 +1,6 @@
 {
   "feature_dim": 465,
-  "n_segments": 8721,
+  "n_segments": 17207,
   "feature_names": [
     "mfcc0_mean",
     "mfcc1_mean",

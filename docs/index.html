@@ -78,26 +78,29 @@
     careful feature engineering when you don't have much data?</p>
 
     <p>We built and tested everything on the <b>MAESTRO v3.0.0</b> dataset of
-    competition piano performances. We used 158 recordings across the four composers and
+    competition piano performances. We used <b>338 recordings</b> across the four
+    composers (up to 100 each, though Mozart caps out at the 38 that exist in MAESTRO) and
     kept MAESTRO's <b>official train / validation / test split</b>, assigning whole
     recordings to a split so that no single performance shows up in both training and
     testing. That kind of leak is a common mistake that makes results look better than
-    they are. We report two numbers: <b>per-segment accuracy</b> (each 10s window judged
-    on its own) and <b>per-recording accuracy</b> (a majority vote over a whole piece,
-    which is the realistic "name this piece's composer" task). We also report per-class
+    they are. Our held-out test set is the full official split of <b>73 recordings</b>.
+    We report two numbers: <b>per-segment accuracy</b> (each 10s window judged on its own)
+    and <b>per-recording accuracy</b> (a majority vote over a whole piece, which is the
+    realistic "name this piece's composer" task). We also report per-class
     precision/recall/F1 and macro-F1 so we can watch for class imbalance.</p>
 
     <p><b>Results.</b> All of our models beat the 25% four-class chance baseline by a
-    good margin. The best <b>per-recording accuracy is about 0.80</b> (Logistic
-    Regression), with the ensemble at around 0.76, while per-segment accuracy tops out
-    near <b>0.61</b> (the CNN, just barely above the classical models at 0.60). One
-    result surprised us: the CNN did <em>not</em> win overall. With only about 31
-    training recordings per composer, it tends to memorize individual recordings, and we
-    needed heavy data augmentation and regularization just to get it to match the
-    classical models. The hardest composer is Chopin, whose romantic harmony overlaps a
-    lot with Beethoven, while Bach and Mozart are the easiest. Our main takeaway is that,
-    with this little data, the real bottleneck is the <em>number of distinct
-    recordings</em>, not how powerful the model is.</p>
+    wide margin. The best <b>per-recording accuracy is 0.89</b> (Random Forest, 65 of 73
+    test recordings), with Gradient Boosting at 0.88 and the ensemble at 0.85, while
+    per-segment accuracy tops out near <b>0.65</b> (the ensemble). Two findings stand out.
+    First, the convolutional neural network still did <em>not</em> win: even with far more
+    data it reaches only 0.74 per-recording, well behind the simpler classical models, so
+    it remains prone to overfitting individual recordings. Second, and most telling,
+    <b>scaling the data up moved the hardest class</b>. When we had few recordings, Chopin
+    was hardest; once we tripled the Bach, Beethoven, and Chopin sets, Chopin became one of
+    the easiest and <b>Mozart became the weakest</b>, precisely the one composer we
+    could <em>not</em> get more of. This is direct evidence that the real bottleneck is
+    the <em>number of distinct recordings per composer</em>, not the power of the model.</p>
   </section>
 
   <section id="results">
@@ -105,16 +108,18 @@
     <figure>
       <img src="figures/model_comparison.png" alt="Accuracy by model">
       <figcaption><b>Figure 1.</b> Test accuracy for every model, as per-segment
-      (blue) and per-recording majority vote (orange). The dashed line is the 25%
-      four-class chance level. Voting over a whole piece (orange) lifts accuracy well
-      above the single-segment scores, reaching ~0.80 for Logistic Regression.</figcaption>
+      (blue) and per-recording majority vote (orange), on the full 73-recording test set.
+      The dashed line is the 25% four-class chance level. Voting over a whole piece
+      (orange) lifts accuracy well above the single-segment scores, reaching 0.89 for
+      Random Forest.</figcaption>
     </figure>
     <figure>
       <img src="figures/confusion.png" alt="Confusion matrix">
       <figcaption><b>Figure 2.</b> Per-segment confusion matrix (rows = true composer,
       columns = predicted) for the 5-model ensemble on the held-out test set, row-
-      normalized. Bach and Mozart are recognized most reliably; Chopin is most often
-      confused with Beethoven, reflecting their overlapping romantic-era harmony.</figcaption>
+      normalized. Bach is recognized most reliably (0.88); Mozart is now the weakest
+      (0.45) since it is the one composer we could not add recordings for, and is most
+      often mistaken for Beethoven.</figcaption>
     </figure>
     <figure>
       <img src="figures/spectrograms.png" alt="Log-mel spectrograms per composer">
@@ -130,21 +135,21 @@
     <p>Here are four 30-second excerpts from <em>held-out test</em> recordings the system
     never trained on, each shown with the model's majority prediction. It gets Bach,
     Beethoven, and Chopin right, but it labels this Mozart excerpt as Bach. That mistake
-    actually lines up with the confusion matrix, since Classical-era textures are easy to
-    mix up.</p>
+    fits our main finding: Mozart is the weakest class (it is the one composer we could not
+    add more recordings for), and its Classical-era textures are easy to confuse.</p>
     <div class="grid">
       <div class="clip"><h4>J. S. Bach</h4>
         <audio controls src="audio/bach.mp3"></audio>
         <div class="verdict">Predicted: <span class="ok">Bach ✓</span> (2/3 segments)</div></div>
       <div class="clip"><h4>Beethoven</h4>
         <audio controls src="audio/beethoven.mp3"></audio>
-        <div class="verdict">Predicted: <span class="ok">Beethoven ✓</span> (2/3 segments)</div></div>
+        <div class="verdict">Predicted: <span class="ok">Beethoven ✓</span> (3/3 segments)</div></div>
       <div class="clip"><h4>Chopin</h4>
         <audio controls src="audio/chopin.mp3"></audio>
         <div class="verdict">Predicted: <span class="ok">Chopin ✓</span> (3/3 segments)</div></div>
       <div class="clip"><h4>Mozart</h4>
         <audio controls src="audio/mozart.mp3"></audio>
-        <div class="verdict">Predicted: <span class="no">Bach ✗</span> (true: Mozart)</div></div>
+        <div class="verdict">Predicted: <span class="no">Bach ✗</span> (3/3 segments; true: Mozart)</div></div>
     </div>
   </section>
 
@@ -152,8 +157,9 @@
     <h2>Method in brief</h2>
     <table>
       <tr><th class="l">Stage</th><th class="l">What it does</th></tr>
-      <tr><td class="l">Data</td><td class="l">158 MAESTRO v3.0.0 recordings (38 to 40 per composer), fetched
-        by HTTP range-requests from the official archive; official train/val/test split.</td></tr>
+      <tr><td class="l">Data</td><td class="l">338 MAESTRO v3.0.0 recordings (up to 100 per composer;
+        Mozart caps at 38), fetched by HTTP range-requests from the official archive; full
+        official train/val/test split (73 test recordings).</td></tr>
       <tr><td class="l">Segment</td><td class="l">Fixed 10s non-overlapping windows (lazy, streamed).</td></tr>
       <tr><td class="l">Features</td><td class="l">465-d vector: MFCC+Δ+ΔΔ, chroma-CQT, tonnetz,
         spectral contrast/centroid/bandwidth/rolloff/flatness, ZCR, mel, tempo, onset rate.</td></tr>

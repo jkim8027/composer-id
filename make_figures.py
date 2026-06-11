@@ -18,17 +18,17 @@ FIG_DIR = config.ROOT / "docs" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 SHORT = ["Bach", "Beethoven", "Chopin", "Mozart"]
 
-# Measured test results (from logs_step4c.txt and logs_cnn2.txt). Kept here so
-# the chart is reproducible without re-running every model.
-SEG = {"SVM": 0.603, "RandForest": 0.549, "KNN": 0.444, "LogReg": 0.587,
-       "GradBoost": 0.569, "Ensemble": 0.585, "CNN": 0.610}
-REC = {"SVM": 0.760, "RandForest": 0.760, "KNN": 0.560, "LogReg": 0.800,
-       "GradBoost": 0.760, "Ensemble": 0.760, "CNN": 0.680}
-PROGRESS = [  # (label, ensemble per-recording accuracy)
-    ("Baseline\n20/comp, 310-d", 0.0),          # per-recording not measured then
-    ("+data+balance\n+tune", 0.680),
-    ("+rich features\n465-d", 0.760),
-    ("Best single\n(LogReg)", 0.800),
+# Measured test results (from logs_step4_big.txt and logs_cnn_big.txt) on the
+# scaled-up dataset: 338 recordings, full official test split (n=73 recordings).
+# Kept here so the chart is reproducible without re-running every model.
+SEG = {"SVM": 0.646, "RandForest": 0.626, "KNN": 0.516, "LogReg": 0.595,
+       "GradBoost": 0.634, "Ensemble": 0.651, "CNN": 0.546}
+REC = {"SVM": 0.836, "RandForest": 0.890, "KNN": 0.753, "LogReg": 0.767,
+       "GradBoost": 0.877, "Ensemble": 0.849, "CNN": 0.740}
+PROGRESS = [  # (label, best per-recording accuracy) — the iteration story
+    ("Baseline\n40/comp, 310-d", 0.0),          # per-recording not measured then
+    ("+balance+tune\n465-d, n=25 test", 0.800),
+    ("+more data\n338 rec, n=73 test", 0.890),
 ]
 
 
